@@ -16,7 +16,7 @@ Sửa box trên ảnh thật, đo chênh lệch recall giữa hai tập test, ki
 
 Chọn thư mục ngắn, có quyền ghi, ưu tiên tên không dấu và không có dấu cách. Ví dụ `C:\l23\day18` hoặc `~/l23/day18`. Nếu không ghi được vào `C:\l23`, dùng một thư mục ngắn trong thư mục người dùng. Đặt đường dẫn có dấu cách trong dấu ngoặc kép. Chạy từng dòng trong khối đúng hệ điều hành. Nếu một dòng báo lỗi, xem bảng bên dưới trước khi chạy tiếp.
 
-URL repo lớp được đăng trên [LMS VinUni](https://aithucchien.vinuni.edu.vn/) trước giờ học. Trong lệnh clone bên dưới, thay cả phần `https://github.com/VinUni-AI20k/K5-L2L3-Lab-Day18-DomainGap-Augmentation.git`, gồm cả dấu `<` và `>`, bằng URL HTTPS đã đăng. Nếu đã clone, mở thư mục đó và bỏ qua lệnh clone. Chạy các lệnh làm bài tại thư mục có `requirements.txt`.
+URL repo lớp được đăng trên [LMS VinUni](https://aithucchien.vinuni.edu.vn/) trước giờ học. Lệnh clone bên dưới dùng URL của repo lớp. Nếu đã clone, mở thư mục đó và bỏ qua lệnh clone. Chạy các lệnh làm bài tại thư mục có `requirements.txt`.
 
 ### Windows · PowerShell
 
