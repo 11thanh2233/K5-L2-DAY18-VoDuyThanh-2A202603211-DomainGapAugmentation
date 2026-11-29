@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 18 · Sửa mask</title>
+<style>
+* { box-sizing: border-box }
+body { max-width: 1250px; margin: auto; padding: 1rem; background: #f3f5f8; color: #162437; font: 16px system-ui, sans-serif }
+h1 { margin: 0 0 .5rem; font-size: 1.5rem }
+p { margin: .5rem 0 }
+button, select, input { font: inherit; margin: .15rem }
+button { padding: .22rem .5rem }
+button[aria-pressed=true] { outline: 2px solid #145db6; background: #e4f0ff }
+nav, .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem; margin-bottom: .35rem }
+canvas { display: block; width: 100%; height: clamp(280px, 60vh, 690px); background: #182431; cursor: crosshair; touch-action: none }
+canvas.pan { cursor: grab }
+#originalImage { display: block; max-width: min(100%, 550px); max-height: 42vh }
+[hidden] { display: none !important }
+</style>
+<p id="instructions">Chạy <code>python scripts/lab.py editor masks</code> rồi mở <code>work/masks.html</code>.</p>
+<main hidden>
+<h1>Sửa mask</h1>
+<nav>
+  <label>Ảnh <select id="frames"></select></label>
+  <button id="save" disabled>Tải PNG</button>
+  <button id="original" aria-pressed="false">Xem ảnh gốc</button>
+</nav>
+<div class="toolbar">
+  <button id="brush" aria-pressed="true">Cọ</button>
+  <button id="eraser" aria-pressed="false">Tẩy</button>
+  <label>Bán kính (px) <input id="radius" type="range" min="1" max="48" value="8"><output id="radiusValue">8</output></label>
+  <button id="undo" disabled>Hoàn tác</button>
+  <button id="zoomIn" aria-label="Phóng to">+</button><button id="zoomOut" aria-label="Thu nhỏ">−</button>
+  <button id="fit">Toàn ảnh</button><button id="pan" aria-pressed="false">Kéo ảnh</button>
+  <label>Hiển thị
+    <select id="display"><option value="overlay">Ảnh và mask</option><option value="image">Ảnh đích</option><option value="mask">Mask trắng đen</option></select>
+  </label>
+</div>
+<canvas id="view" tabindex="0" aria-label="Ảnh đích và mask"></canvas>
+<img id="originalImage" alt="Ảnh gốc" hidden>
+<p id="details"></p>
+<p>Vẽ hoặc tẩy trực tiếp trên ảnh đích. Lăn chuột để zoom. Ghi thuộc tính trong t5_masks.csv.</p>
+<p id="message" role="status"></p>
+</main>
+<script type="application/json" id="dataset">__DATA__</script>
+<script>
+const el = id => document.getElementById(id);
+if (el("dataset").textContent.trim().startsWith("{")) startMasks();
+
+function startMasks() {
+  const data = JSON.parse(el("dataset").textContent);
+  const canvas = el("view"), ctx = canvas.getContext("2d");
+  const limit = (value, min, max) => Math.max(min, Math.min(value, max));
+  const images = data.images.map(item => ({...item, history: []}));
+  const storageKey = item => "day18:mask:" + data.draft + ":" + item.id;
+  let frame, tool = "brush", panMode = false, drag = null;
+  const unsaved = new Set();
+  let zoom = 1, offsetX = 0, offsetY = 0, width = 0, height = 0, ratio = 1;
+  const scale = () => zoom * Math.min(width / frame.width, height / frame.height);
+
+  el("instructions").hidden = true;
+  document.querySelector("main").hidden = false;
+  images.forEach((item, index) => el("frames").add(new Option(item.id, index)));
+
+  function imageFrom(src) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = reject;
+      image.src = src;
+    });
+  }
+
+  async function load(item) {
+    let draft = item.draft, restored = false;
+    try {
+      const saved = item.lastSaved = localStorage.getItem(storageKey(item));
+      if (saved?.startsWith("data:image/png;base64,")) {
+        draft = saved;
+        restored = true;
+      }
+    } catch (_) {
+      // Local storage may be disabled on file://.
+    }
+    const [image, mask] = await Promise.all([imageFrom(item.src), imageFrom(draft).catch(() => {
+      restored = false;
+      return imageFrom(item.draft);
+    })]);
+    const native = document.createElement("canvas");
+    native.width = item.width;
+    native.height = item.height;
+    const maskContext = native.getContext("2d", {willReadFrequently: true});
+    maskContext.drawImage(mask, 0, 0);
+    const pixels = maskContext.getImageData(0, 0, item.width, item.height);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const white = pixels.data[i] > 127 && pixels.data[i + 3] > 0;
+      pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = 255;
+      pixels.data[i + 3] = white ? 255 : 0;
+    }
+    maskContext.putImageData(pixels, 0, 0);
+    Object.assign(item, {image, native, maskContext, restored});
+  }
+
+  function constrainPan() {
+    const s = scale(), w = frame.width * s, h = frame.height * s;
+    offsetX = w <= width ? (width - w) / 2 : limit(offsetX, width - w, 0);
+    offsetY = h <= height ? (height - h) / 2 : limit(offsetY, height - h, 0);
+  }
+
+  function paint() {
+    const s = scale();
+    if (!s) return;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    if (!frame.native) return;
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(s, s);
+    const mode = el("display").value;
+    if (mode === "mask") {
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, frame.width, frame.height);
+    } else {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(frame.image, 0, 0);
+    }
+    if (mode !== "image") {
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = mode === "overlay" ? .58 : 1;
+      ctx.drawImage(frame.native, 0, 0);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function resize() {
+    const box = canvas.getBoundingClientRect();
+    width = box.width;
+    height = box.height;
+    ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    constrainPan();
+    paint();
+  }
+
+  function setZoom(value, screenX = width / 2, screenY = height / 2) {
+    if (!scale()) return;
+    const [x, y] = imagePoint([screenX, screenY]);
+    zoom = limit(value, 1, 32);
+    offsetX = screenX - x * scale();
+    offsetY = screenY - y * scale();
+    constrainPan();
+    paint();
+  }
+
+  function show(index) {
+    frame = images[index];
+    const current = frame;
+    drag = null;
+    zoom = 1;
+    el("frames").value = String(index);
+    el("details").textContent = frame.id + " · " + frame.width + " × " + frame.height + " px";
+    el("originalImage").src = frame.original;
+    el("message").textContent = "Đang mở ảnh.";
+    el("save").disabled = el("undo").disabled = true;
+    resize();
+    current.loading ??= load(current);
+    current.loading.then(() => {
+      if (frame !== current) return;
+      el("message").textContent = current.restored ? "Đã mở nháp trong trình duyệt." : "Đã mở mask.";
+      el("save").disabled = false;
+      el("undo").disabled = current.history.length === 0;
+      paint();
+    }).catch(() => {
+      if (frame === current) el("message").textContent = "Chạy lại python scripts/lab.py editor masks. Nếu báo lỗi tệp gốc, khôi phục tệp từ bản của lớp hoặc báo TA.";
+    });
+  }
+
+  function snapshot() {
+    return frame.maskContext.getImageData(0, 0, frame.width, frame.height);
+  }
+
+  function saveDraft() {
+    frame.version = (frame.version || 0) + 1;
+    try {
+      if (localStorage.getItem(storageKey(frame)) !== frame.lastSaved) {
+        unsaved.add(frame.id);
+        el("message").textContent = "Nháp đã đổi ở tab khác. Tải PNG của tab này trước khi đóng trang.";
+        return;
+      }
+      const draft = frame.native.toDataURL("image/png");
+      localStorage.setItem(storageKey(frame), draft);
+      frame.lastSaved = draft;
+      frame.restored = true;
+      unsaved.delete(frame.id);
+      el("message").textContent = "Đã lưu nháp trong trình duyệt. Tải PNG để nộp.";
+    } catch (_) {
+      unsaved.add(frame.id);
+      el("message").textContent = "Không lưu được nháp. Tải PNG trước khi đóng trang.";
+    }
+  }
+
+  function undo() {
+    if (drag || !frame.history.length) return;
+    frame.maskContext.putImageData(frame.history.pop(), 0, 0);
+    el("undo").disabled = !frame.history.length;
+    paint();
+    saveDraft();
+  }
+
+  function screenPoint(event) {
+    const rect = canvas.getBoundingClientRect();
+    return [event.clientX - rect.left, event.clientY - rect.top];
+  }
+
+  function imagePoint([x, y]) {
+    const s = scale();
+    return [(x - offsetX) / s, (y - offsetY) / s];
+  }
+
+  function dab(cx, cy) {
+    const {radius, erase} = drag;
+    const context = frame.maskContext;
+    context.fillStyle = "white";
+    const ymin = Math.max(0, Math.ceil(cy - radius - .5));
+    const ymax = Math.min(frame.height - 1, Math.floor(cy + radius - .5));
+    for (let y = ymin; y <= ymax; y++) {
+      const half = Math.sqrt(Math.max(0, radius * radius - (y + .5 - cy) ** 2));
+      const left = Math.max(0, Math.ceil(cx - half - .5));
+      const right = Math.min(frame.width - 1, Math.floor(cx + half - .5));
+      if (right < left) continue;
+      if (erase) context.clearRect(left, y, right - left + 1, 1);
+      else context.fillRect(left, y, right - left + 1, 1);
+    }
+  }
+
+  function stroke(to) {
+    const [x, y] = to, [px, py] = drag.last;
+    const steps = Math.max(1, Math.ceil(Math.hypot(x - px, y - py) / Math.max(.5, drag.radius / 2)));
+    for (let i = 1; i <= steps; i++) dab(px + (x - px) * i / steps, py + (y - py) * i / steps);
+    drag.last = to;
+    paint();
+  }
+
+  canvas.onpointerdown = event => {
+    if (!frame.native || drag || (event.button !== 0 && event.button !== 1)) return;
+    event.preventDefault();
+    canvas.focus({preventScroll: true});
+    const [x, y] = screenPoint(event);
+    const at = imagePoint([x, y]);
+    const pan = panMode || event.shiftKey || event.button === 1;
+    if (!pan && (at[0] < 0 || at[1] < 0 || at[0] >= frame.width || at[1] >= frame.height)) return;
+    drag = {id: event.pointerId, pan, x, y, offsetX, offsetY, last: at,
+            radius: Number(el("radius").value), erase: tool === "eraser"};
+    canvas.setPointerCapture(event.pointerId);
+    if (!pan) {
+      drag.before = snapshot();
+      dab(...at);
+      paint();
+    }
+  };
+
+  canvas.onpointermove = event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const [x, y] = screenPoint(event);
+    if (drag.pan) {
+      offsetX = drag.offsetX + x - drag.x;
+      offsetY = drag.offsetY + y - drag.y;
+      constrainPan();
+      paint();
+    } else stroke(imagePoint([x, y]));
+  };
+
+  canvas.onpointerup = event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.pan) {
+      stroke(imagePoint(screenPoint(event)));
+      frame.history.push(drag.before);
+      if (frame.history.length > 8) frame.history.shift();
+      el("undo").disabled = false;
+      saveDraft();
+    }
+    drag = null;
+  };
+
+  canvas.onpointercancel = event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.pan) frame.maskContext.putImageData(drag.before, 0, 0);
+    drag = null;
+    paint();
+  };
+
+  function setTool(value) {
+    tool = value;
+    for (const id of ["brush", "eraser"]) el(id).setAttribute("aria-pressed", String(tool === id));
+  }
+
+  el("frames").onchange = () => show(Number(el("frames").value));
+  el("original").onclick = () => {
+    const image = el("originalImage");
+    image.hidden = !image.hidden;
+    el("original").setAttribute("aria-pressed", String(!image.hidden));
+  };
+  el("brush").onclick = () => setTool("brush");
+  el("eraser").onclick = () => setTool("eraser");
+  el("radius").oninput = () => el("radiusValue").value = el("radius").value;
+  el("undo").onclick = undo;
+  el("zoomIn").onclick = () => setZoom(zoom * 1.25);
+  el("zoomOut").onclick = () => setZoom(zoom / 1.25);
+  el("fit").onclick = () => setZoom(1);
+  el("pan").onclick = () => {
+    panMode = !panMode;
+    el("pan").setAttribute("aria-pressed", String(panMode));
+    canvas.classList.toggle("pan", panMode);
+  };
+  el("display").onchange = paint;
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+    if (!drag && event.deltaY) setZoom(zoom * (event.deltaY < 0 ? 1.15 : 1 / 1.15), ...screenPoint(event));
+  }, {passive: false});
+  document.addEventListener("keydown", event => {
+    if (event.target.matches("input,select")) return;
+    if (event.key === "+" || event.key === "=") setZoom(zoom * 1.25);
+    else if (event.key === "-") setZoom(zoom / 1.25);
+    else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") undo();
+    else return;
+    event.preventDefault();
+  });
+
+  el("save").onclick = () => {
+    if (!frame.native) return;
+    const savedFrame = frame;
+    const version = frame.version;
+    const output = document.createElement("canvas");
+    output.width = frame.width;
+    output.height = frame.height;
+    const out = output.getContext("2d", {alpha: false});
+    out.fillStyle = "black";
+    out.fillRect(0, 0, output.width, output.height);
+    out.drawImage(frame.native, 0, 0);
+    const name = "t5_" + frame.id + ".png";
+    output.toBlob(blob => {
+      if (!blob) {
+        el("message").textContent = "Không tạo được PNG. Mở lại trang rồi thử tải.";
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (savedFrame.version === version) unsaved.delete(savedFrame.id);
+      el("message").textContent = "Đã tải " + name + ". Chuyển tệp vào submission/.";
+    }, "image/png");
+  };
+
+  window.addEventListener("beforeunload", event => {
+    if (unsaved.size) { event.preventDefault(); event.returnValue = ""; }
+  });
+  show(0);
+  new ResizeObserver(resize).observe(canvas);
+}
+</script>
+</html>

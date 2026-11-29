@@ -1,0 +1,11 @@
+CARLA Simulator 0.9.16
+Nguồn và thông tin giấy phép: https://github.com/carla-simulator/carla/tree/0.9.16#licenses
+Tác giả: nhóm CARLA và các bên đóng góp.
+
+Ảnh đường synthetic của bài được render bằng CARLA 0.9.16. Mã nguồn simulator
+dùng giấy phép MIT. Trang CARLA ghi giấy phép CC BY 4.0 cho nội dung CARLA.
+Các thành phần của bên thứ ba có thể có điều khoản riêng.
+Quyền tái phân phối các ảnh render đang chờ xác nhận.
+
+Bản dùng trong bài đã crop, đổi kích thước, mã hóa JPEG và tạo nhãn từ
+instance mask. Bản quyền và điều khoản của thành phần gốc do nguồn quyết định.

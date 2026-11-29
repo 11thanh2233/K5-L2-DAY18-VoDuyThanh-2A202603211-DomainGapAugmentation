@@ -1,0 +1,5 @@
+slide,ratio_pct,overall_recall_pct,night_rain_recall_pct
+41,0,88,41
+41,50,89,61
+41,100,89,62
+41,400,85,52

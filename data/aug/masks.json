@@ -1,0 +1,26 @@
+{
+  "belt": {
+    "image": "data/aug/belt.jpg",
+    "draft": "data/aug/belt_start.png",
+    "width": 1672,
+    "height": 941,
+    "transform": {
+      "type": "flip"
+    }
+  },
+  "wheel": {
+    "image": "data/aug/wheel.jpg",
+    "draft": "data/aug/wheel_start.png",
+    "width": 1120,
+    "height": 941,
+    "transform": {
+      "type": "crop",
+      "box": [
+        0,
+        0,
+        1120,
+        941
+      ]
+    }
+  }
+}

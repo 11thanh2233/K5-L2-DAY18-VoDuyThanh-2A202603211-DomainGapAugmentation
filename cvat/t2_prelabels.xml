@@ -1,0 +1,282 @@
+<?xml version='1.0' encoding='utf-8'?>
+<annotations>
+  <version>1.1</version>
+  <meta>
+    <task>
+      <name>Duyệt lô synthetic</name>
+      <size>24</size>
+      <id>0</id>
+      <mode>annotation</mode>
+      <start_frame>0</start_frame>
+      <stop_frame>23</stop_frame>
+      <labels>
+        <label>
+          <name>person</name>
+          <type>rectangle</type>
+          <attributes>
+            <attribute>
+              <name>box_id</name>
+              <input_type>text</input_type>
+              <mutable>false</mutable>
+              <default_value />
+              <values />
+            </attribute>
+          </attributes>
+        </label>
+        <label>
+          <name>car</name>
+          <type>rectangle</type>
+          <attributes>
+            <attribute>
+              <name>box_id</name>
+              <input_type>text</input_type>
+              <mutable>false</mutable>
+              <default_value />
+              <values />
+            </attribute>
+          </attributes>
+        </label>
+        <label>
+          <name>bus</name>
+          <type>rectangle</type>
+          <attributes>
+            <attribute>
+              <name>box_id</name>
+              <input_type>text</input_type>
+              <mutable>false</mutable>
+              <default_value />
+              <values />
+            </attribute>
+          </attributes>
+        </label>
+        <label>
+          <name>ngay</name>
+          <type>tag</type>
+          <attributes />
+        </label>
+        <label>
+          <name>dem</name>
+          <type>tag</type>
+          <attributes />
+        </label>
+        <label>
+          <name>mua</name>
+          <type>tag</type>
+          <attributes />
+        </label>
+        <label>
+          <name>suong</name>
+          <type>tag</type>
+          <attributes />
+        </label>
+      </labels>
+    </task>
+  </meta>
+  <image id="0" name="s045.jpg" width="480" height="300">
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="148.00" ytl="142.00" xbr="162.00" ybr="184.00">
+      <attribute name="box_id">B8435</attribute>
+    </box>
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="53.00" ytl="45.00" xbr="384.00" ybr="177.00">
+      <attribute name="box_id">B3661</attribute>
+    </box>
+  </image>
+  <image id="1" name="s129.jpg" width="480" height="300">
+    <box label="bus" source="manual" occluded="0" z_order="0" xtl="94.00" ytl="53.00" xbr="391.00" ybr="172.00">
+      <attribute name="box_id">B6613</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="153.00" ytl="119.00" xbr="169.00" ybr="182.00">
+      <attribute name="box_id">B9906</attribute>
+    </box>
+  </image>
+  <image id="2" name="s011.jpg" width="480" height="300">
+    <box label="bus" source="manual" occluded="0" z_order="0" xtl="16.00" ytl="31.00" xbr="398.00" ybr="188.00">
+      <attribute name="box_id">B2107</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="103.00" ytl="154.00" xbr="120.00" ybr="204.00">
+      <attribute name="box_id">B3372</attribute>
+    </box>
+  </image>
+  <image id="3" name="s015.jpg" width="480" height="300">
+    <box label="bus" source="manual" occluded="0" z_order="0" xtl="114.00" ytl="44.00" xbr="446.00" ybr="179.00">
+      <attribute name="box_id">B7401</attribute>
+    </box>
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="89.00" ytl="130.00" xbr="141.00" ybr="158.00">
+      <attribute name="box_id">B8795</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="230.00" ytl="149.00" xbr="241.00" ybr="190.00">
+      <attribute name="box_id">B5538</attribute>
+    </box>
+  </image>
+  <image id="4" name="s201.jpg" width="480" height="300">
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="359.00" ytl="115.00" xbr="400.00" ybr="204.00">
+      <attribute name="box_id">B9733</attribute>
+    </box>
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="168.00" ytl="128.00" xbr="204.00" ybr="151.00">
+      <attribute name="box_id">B7198</attribute>
+    </box>
+  </image>
+  <image id="5" name="s046.jpg" width="480" height="300">
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="227.00" ytl="122.00" xbr="241.00" ybr="157.00">
+      <attribute name="box_id">B2338</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="343.00" ytl="147.00" xbr="354.00" ybr="184.00">
+      <attribute name="box_id">B7125</attribute>
+    </box>
+    <box label="bus" source="manual" occluded="0" z_order="0" xtl="86.00" ytl="48.00" xbr="395.00" ybr="174.00">
+      <attribute name="box_id">B3177</attribute>
+    </box>
+  </image>
+  <image id="6" name="s069.jpg" width="480" height="300">
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="93.00" ytl="116.00" xbr="123.00" ybr="193.00">
+      <attribute name="box_id">B8930</attribute>
+    </box>
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="264.00" ytl="128.00" xbr="288.00" ybr="144.00">
+      <attribute name="box_id">B7892</attribute>
+    </box>
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="159.00" ytl="130.00" xbr="199.00" ybr="153.00">
+      <attribute name="box_id">B5825</attribute>
+    </box>
+  </image>
+  <image id="7" name="s169.jpg" width="480" height="300">
+    <box label="bus" source="manual" occluded="0" z_order="0" xtl="72.00" ytl="50.00" xbr="360.00" ybr="174.00">
+      <attribute name="box_id">B6428</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="271.00" ytl="119.00" xbr="292.00" ybr="182.00">
+      <attribute name="box_id">B2998</attribute>
+    </box>
+  </image>
+  <image id="8" name="s228.jpg" width="480" height="300">
+    <box label="bus" source="manual" occluded="0" z_order="0" xtl="116.00" ytl="43.00" xbr="418.00" ybr="176.00">
+      <attribute name="box_id">B3256</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="311.00" ytl="118.00" xbr="338.00" ybr="184.00">
+      <attribute name="box_id">B5740</attribute>
+    </box>
+  </image>
+  <image id="9" name="s065.jpg" width="480" height="300">
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="138.00" ytl="130.00" xbr="186.00" ybr="154.00">
+      <attribute name="box_id">B9236</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="334.00" ytl="115.00" xbr="360.00" ybr="198.00">
+      <attribute name="box_id">B9234</attribute>
+    </box>
+  </image>
+  <image id="10" name="s223.jpg" width="480" height="300">
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="279.00" ytl="117.00" xbr="309.00" ybr="187.00">
+      <attribute name="box_id">B7952</attribute>
+    </box>
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="135.00" ytl="128.00" xbr="184.00" ybr="156.00">
+      <attribute name="box_id">B7377</attribute>
+    </box>
+  </image>
+  <image id="11" name="s066.jpg" width="480" height="300">
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="128.00" ytl="131.00" xbr="186.00" ybr="161.00">
+      <attribute name="box_id">B4588</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="151.00" ytl="117.00" xbr="176.00" ybr="189.00">
+      <attribute name="box_id">B2445</attribute>
+    </box>
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="267.00" ytl="129.00" xbr="324.00" ybr="163.00">
+      <attribute name="box_id">B6343</attribute>
+    </box>
+  </image>
+  <image id="12" name="s148.jpg" width="480" height="300">
+    <box label="bus" source="manual" occluded="0" z_order="0" xtl="34.00" ytl="43.00" xbr="369.00" ybr="178.00">
+      <attribute name="box_id">B5601</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="118.00" ytl="118.00" xbr="144.00" ybr="190.00">
+      <attribute name="box_id">B4971</attribute>
+    </box>
+  </image>
+  <image id="13" name="s146.jpg" width="480" height="300">
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="147.00" ytl="128.00" xbr="189.00" ybr="156.00">
+      <attribute name="box_id">B9356</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="131.00" ytl="116.00" xbr="161.00" ybr="199.00">
+      <attribute name="box_id">B5297</attribute>
+    </box>
+  </image>
+  <image id="14" name="s183.jpg" width="480" height="300">
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="203.00" ytl="114.00" xbr="241.00" ybr="205.00">
+      <attribute name="box_id">B4655</attribute>
+    </box>
+    <box label="bus" source="manual" occluded="0" z_order="0" xtl="23.00" ytl="27.00" xbr="420.00" ybr="188.00">
+      <attribute name="box_id">B5302</attribute>
+    </box>
+  </image>
+  <image id="15" name="s224.jpg" width="480" height="300">
+    <box label="bus" source="manual" occluded="0" z_order="0" xtl="96.00" ytl="39.00" xbr="443.00" ybr="181.00">
+      <attribute name="box_id">B5836</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="371.00" ytl="117.00" xbr="403.00" ybr="192.00">
+      <attribute name="box_id">B3935</attribute>
+    </box>
+  </image>
+  <image id="16" name="s074.jpg" width="480" height="300">
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="141.00" ytl="131.00" xbr="189.00" ybr="156.00">
+      <attribute name="box_id">B2971</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="289.00" ytl="114.00" xbr="315.00" ybr="200.00">
+      <attribute name="box_id">B7221</attribute>
+    </box>
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="314.00" ytl="132.00" xbr="469.00" ybr="202.00">
+      <attribute name="box_id">B7356</attribute>
+    </box>
+  </image>
+  <image id="17" name="s090.jpg" width="480" height="300">
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="192.00" ytl="118.00" xbr="212.00" ybr="181.00">
+      <attribute name="box_id">B8141</attribute>
+    </box>
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="174.00" ytl="129.00" xbr="209.00" ybr="149.00">
+      <attribute name="box_id">B8034</attribute>
+    </box>
+  </image>
+  <image id="18" name="s177.jpg" width="480" height="300">
+    <box label="bus" source="manual" occluded="0" z_order="0" xtl="86.00" ytl="33.00" xbr="401.00" ybr="179.00">
+      <attribute name="box_id">B6486</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="164.00" ytl="118.00" xbr="189.00" ybr="187.00">
+      <attribute name="box_id">B9060</attribute>
+    </box>
+  </image>
+  <image id="19" name="s035.jpg" width="480" height="300">
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="291.00" ytl="136.00" xbr="297.00" ybr="152.00">
+      <attribute name="box_id">B6623</attribute>
+    </box>
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="152.00" ytl="129.00" xbr="191.00" ybr="151.00">
+      <attribute name="box_id">B5379</attribute>
+    </box>
+  </image>
+  <image id="20" name="s125.jpg" width="480" height="300">
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="138.00" ytl="117.00" xbr="166.00" ybr="192.00">
+      <attribute name="box_id">B5551</attribute>
+    </box>
+    <box label="bus" source="manual" occluded="0" z_order="0" xtl="46.00" ytl="24.00" xbr="393.00" ybr="183.00">
+      <attribute name="box_id">B8531</attribute>
+    </box>
+  </image>
+  <image id="21" name="s099.jpg" width="480" height="300">
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="214.00" ytl="116.00" xbr="236.00" ybr="192.00">
+      <attribute name="box_id">B6395</attribute>
+    </box>
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="131.00" ytl="131.00" xbr="184.00" ybr="158.00">
+      <attribute name="box_id">B4977</attribute>
+    </box>
+  </image>
+  <image id="22" name="s199.jpg" width="480" height="300">
+    <box label="car" source="manual" occluded="0" z_order="0" xtl="165.00" ytl="128.00" xbr="199.00" ybr="149.00">
+      <attribute name="box_id">B2210</attribute>
+    </box>
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="292.00" ytl="115.00" xbr="332.00" ybr="204.00">
+      <attribute name="box_id">B8540</attribute>
+    </box>
+  </image>
+  <image id="23" name="s005.jpg" width="480" height="300">
+    <box label="person" source="manual" occluded="0" z_order="0" xtl="99.00" ytl="153.00" xbr="117.00" ybr="203.00">
+      <attribute name="box_id">B8646</attribute>
+    </box>
+    <box label="bus" source="manual" occluded="0" z_order="0" xtl="39.00" ytl="29.00" xbr="415.00" ybr="188.00">
+      <attribute name="box_id">B1059</attribute>
+    </box>
+  </image>
+</annotations>
