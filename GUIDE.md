@@ -1,25 +1,25 @@
 # Hướng dẫn thực hành
 
-Chạy lệnh ở gốc repo.
+Chạy lệnh ở gốc repo. Xem [checkpoint](CHECKPOINTS.md) để tự kiểm đầu ra từng phần.
 
 | Giờ (02/12) | Phần |
 |---|---|
 | 13:30–13:50 | 0. Fork, tải repo, mở Colab hoặc Kaggle |
-| 13:50–14:45 | 1. Rà nhãn test và train |
+| 13:50–14:45 | 1. Rà nhãn hai tập ảnh thật |
 | 14:45–15:05 | 2. Baseline và đo gap |
 | 15:05–15:15 | Nghỉ |
 | 15:15–16:35 | 3. Augmentation và trộn synthetic |
 | 16:35–17:15 | 4. Đánh giá và viết report |
 | 17:15–17:30 | Kiểm repo và push |
 
-Chưa xong trên lớp thì làm tiếp, push trước **12:00 trưa 03/12**.
+Xem [hạn và cách nộp bài](SUBMISSION.md).
 
 ## 1. Rà nhãn
 
 Mở bằng Chrome hoặc Edge, từ thư mục repo đã tải về:
 
-- `offline/label_test.html`: 24 ảnh test
-- `offline/label_train.html`: 30 ảnh train
+- `offline/label_test.html` mở 24 ảnh thật để so cấu hình (`test_real`).
+- `offline/label_train.html` mở 30 ảnh thật để train.
 
 Nhãn do YOLO26x gán sẵn. **Xem từng ảnh một.** Model hay bỏ sót vật nhỏ hoặc bị che, gán thừa, và gán người đang đi xe thành `person`.
 
@@ -32,41 +32,37 @@ Quy tắc nhãn:
 
 Thao tác: kéo chuột vùng trống để vẽ, bấm vào box để chọn, kéo góc vàng để sửa, `Delete` để xóa, phím `C` / `P` đổi lớp, lăn chuột để phóng to. Trang lưu nháp trong trình duyệt.
 
-Xong mỗi trang: bấm **Tải XML** và chép vào `results/` (`test_labels.xml`, `train_labels.xml`).
+Bấm **Tải XML** trên từng trang. Chép hai tệp vào `results/test_labels.xml` và `results/train_labels.xml`.
 
-```sh
-python scripts/lab.py labels
-```
+- **Máy cá nhân**. Chạy `python scripts/lab.py labels` ở gốc repo.
+- **Colab hoặc Kaggle**. Commit và push hai XML lên fork. Mở notebook, chạy setup rồi chạy ô rà nhãn.
 
-Lệnh in số box bạn đã giữ, chỉnh, thêm, xóa, ghi ảnh soát `results/test_labels.jpg`, `train_labels.jpg` và tạo `datasets/test_real/`, `datasets/real_train/`. **Chốt nhãn trước khi train.** Sửa nhãn sau đó thì phải train lại tất cả.
-
-Nếu train trên Colab hoặc Kaggle: commit và push hai file XML lên fork **trước** khi chạy notebook.
+Xem `results/test_labels.jpg` và `results/train_labels.jpg`. Lệnh in số box giữ, chỉnh, thêm và xóa, rồi xuất ảnh và nhãn YOLO vào `datasets/test_real/` và `datasets/real_train/`. Nếu sửa XML sau khi train, chạy lại `labels` và tất cả các lượt train.
 
 ## 2. Baseline và gap
 
+Chạy lần lượt hai baseline rồi mở bảng so sánh.
+
 ```sh
 python scripts/lab.py train real_only
-```
-
-```sh
 python scripts/lab.py train synth_only
+python scripts/lab.py compare
 ```
 
-- **AP50** (0–100): chỉ số chính, đúng khi cùng lớp và IoU ≥ 0,5. Recall và precision tính ở ngưỡng tin cậy 0,25.
-- **Gap** của `synth_only` = AP50 trên `test_synth` − AP50 trên `test_real`.
+**AP50** đo chất lượng phát hiện trên thang 0–100. Một dự đoán đúng khi cùng lớp và độ chồng khung (IoU) đạt ít nhất 0,5. AP50 chung là trung bình của hai lớp. Recall và precision trong bảng dùng ngưỡng tin cậy 0,25.
 
-Mở `results/synth_only_misses.jpg` (xanh: tìm được, đỏ: bỏ sót, vàng: dự đoán). Ảnh thật khác ảnh simulator ở đâu: màu, độ nét, kích thước vật, số vật mỗi ảnh, bối cảnh?
+Ở hàng `synth_only`, lấy **AP50 synth − AP50 thật**, làm tròn đến một chữ số thập phân rồi điền vào dòng `Domain gap (điểm AP50)` trong mục 2 của báo cáo. Mở `results/synth_only_misses.jpg` và giải thích một lần bỏ sót. Khung đỏ là vật bị bỏ sót, xanh là vật tìm được và vàng là dự đoán.
 
 ## 3. Augmentation và trộn synthetic
 
-Mỗi thử nghiệm là một file `experiments/<tên>.json`:
+Lưu ví dụ dưới đây thành `experiments/thu1.json`. So với `real_only`, lượt này thêm 200 ảnh mô phỏng.
 
 ```json
 {
-  "note": "Trộn ảnh thật với 200 ảnh synthetic ban ngày vì ảnh test chủ yếu là ban ngày.",
-  "real": 3,
-  "synth": {"count": 200, "night": 0},
-  "augment": {"fliplr": 0.5, "hsv_v": 0.4, "scale": 0.5},
+  "note": "Thêm 200 ảnh mô phỏng để xem AP50 trên ảnh thật có tăng không.",
+  "real": 1,
+  "synth": {"count": 200},
+  "augment": {},
   "offline": {},
   "iterations": 400,
   "imgsz": 480,
@@ -74,25 +70,28 @@ Mỗi thử nghiệm là một file `experiments/<tên>.json`:
 }
 ```
 
-```sh
-python scripts/lab.py train <tên>
-```
+Chạy từ gốc repo. Tên sau `train` là tên tệp bỏ đuôi `.json`.
 
 ```sh
+python scripts/lab.py train thu1
 python scripts/lab.py compare
 ```
+
+Lưu bản sao thành `thu2.json`, đổi `synth.count` từ `200` xuống `100` và cập nhật `note`. Chạy `python scripts/lab.py train thu2`. Từ `thu2`, tạo một lượt mới với `augment.fliplr` để đo riêng tác động của lật ngang.
 
 ### Chọn và trộn dữ liệu
 
 | Mục | Ý nghĩa |
 |---|---|
 | `real` | Số lần lặp 30 ảnh thật (0–10). `3` = 90 lượt ảnh thật |
-| `synth.count` | Số ảnh synthetic lấy vào (0–448) |
-| `synth.night`, `rain`, `fog` | `0` hoặc `1`: lọc theo điều kiện |
+| `synth.count` | Số ảnh mô phỏng lấy vào. Tối đa 448 và không vượt số còn lại sau khi lọc. |
+| `synth.night`, `rain`, `fog` | `1` chọn ảnh có điều kiện đó, `0` chọn ảnh không có. Bỏ khóa để lấy cả hai. |
 | `synth.min_car`, `min_person` | Chỉ lấy ảnh có ít nhất từng ấy vật |
 | `synth.exclude` | File danh sách ảnh bỏ đi, ví dụ `"experiments/synth_exclude.txt"` |
 
-Mở `offline/synth.html` để xem 448 ảnh, bấm loại những ảnh bạn cho là không giúp ích rồi tải `synth_exclude.txt`.
+Mở `offline/synth.html`, chọn ảnh muốn loại rồi bấm **Tải synth_exclude.txt**. Chép tệp vào `experiments/` và đặt `synth.exclude` thành `"experiments/synth_exclude.txt"`.
+
+Nếu train trên Colab hoặc Kaggle, commit và push tệp này từ bản clone trên máy. Sau ô setup, chạy `!git pull --ff-only` trong notebook để lấy tệp trước khi train.
 
 ### Augmentation
 
@@ -111,28 +110,28 @@ Cấu hình train: `iterations` (100–1600), `imgsz` (480 hoặc 640), `freeze`
 Sau mỗi lần train, mở:
 
 - `results/<tên>_batch.jpg`: ảnh **thật sự** đưa vào model. Vật thể còn nhận ra không, box còn đúng không?
-- `results/<tên>_augmented.jpg`: trái là gốc, phải là bản biến đổi.
+- `results/<tên>_augmented.jpg`: trái là gốc, phải là bản biến đổi. Tệp này có khi thử nghiệm tạo bản sao qua `offline.copies`.
 - `results/<tên>_misses.jpg`: còn bỏ sót gì?
 
 ### Cần có
 
 Ngoài hai baseline, ít nhất **4 thử nghiệm**, trong đó:
 
-- trộn ảnh thật với synthetic, và thử ít nhất **hai số lượng** synthetic khác nhau;
+- ít nhất hai cấu hình trộn ảnh thật với **hai số lượng synthetic khác nhau**;
 - một thử nghiệm chỉ dùng augmentation **đơn giản**;
 - một thử nghiệm dùng augmentation **nâng cao**.
 
-Viết giả thuyết vào `note` **trước khi** chạy. Mỗi lần chỉ đổi một thứ so với một lần trước, rồi mới ghép những thứ có ích.
+Viết một câu giả thuyết vào `note` (ít nhất 20 ký tự). Mỗi lượt đổi một yếu tố so với lượt trước, rồi mới kết hợp các thay đổi có ích.
 
-Test chỉ có 24 ảnh nên chênh vài điểm có thể là nhiễu. Kiểm bằng `--seed 1` (kết quả cũ bị ghi đè, ghi số lại trước):
+Dùng 24 ảnh thật để so cấu hình. Chênh vài điểm có thể do cách lấy mẫu hoặc huấn luyện. Seed mặc định là `0`. Đổi seed có thể đổi cả nhóm ảnh mô phỏng được chọn. Ghi số liệu trước khi chạy lại vì kết quả cùng tên sẽ bị ghi đè.
 
 ```sh
-python scripts/lab.py train <tên> --seed 1
+python scripts/lab.py train thu1 --seed 1
 ```
 
-## 4. Đánh giá và report
+## 4. Viết báo cáo và kiểm bài
 
-Điền [REPORT.md](REPORT.md) rồi:
+Điền đủ bốn mục trong [REPORT.md](REPORT.md) ở gốc repo. Nếu train trên Colab hoặc Kaggle, [tải và giải nén kết quả](SUBMISSION.md#1-đưa-kết-quả-về-bản-clone) trước khi chạy lệnh kiểm.
 
 ```sh
 python scripts/lab.py check
