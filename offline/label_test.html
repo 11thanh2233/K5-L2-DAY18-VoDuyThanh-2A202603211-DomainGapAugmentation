@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 18 · Rà nhãn</title>
+<style>
+* { box-sizing: border-box }
+body { max-width: 1250px; margin: auto; padding: 1rem; background: #f3f5f8; color: #162437; font: 16px system-ui, sans-serif }
+h1 { margin: 0 0 .5rem; font-size: 1.5rem }
+p { margin: .5rem 0 }
+button, select, input, textarea { font: inherit; margin: .15rem; max-width: 100% }
+button { padding: .22rem .5rem }
+button[aria-pressed=true] { outline: 2px solid #145db6; background: #e4f0ff }
+nav, .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .15rem; margin-bottom: .35rem }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); gap: 1rem; align-items: start }
+canvas { display: block; width: 100%; height: clamp(250px, 54vh, 640px); background: #182431; cursor: crosshair; touch-action: none }
+canvas.pan { cursor: grab }
+fieldset { min-width: 0; margin: 0; border: 1px solid #b8c5d5 }
+label { display: block; margin: .3rem 0 }
+input[type=number] { width: 5.4rem }
+textarea { display: block; width: 100% }
+.edge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.edge-grid label { display: grid }
+#details { min-height: 1.5em; font-variant-numeric: tabular-nums }
+.table-wrap { max-height: 13rem; overflow: auto; margin-top: .6rem }
+table { width: 100%; text-align: left; border-collapse: collapse }
+th, td { border-bottom: 1px solid #c5ceda; padding: .2rem .4rem }
+thead { position: sticky; top: 0; background: #e5eaf1 }
+[hidden] { display: none !important }
+@media (max-width: 760px) { .workspace { grid-template-columns: minmax(0, 1fr); gap: .4rem } }
+</style>
+<p id="instructions">Trang này cần JavaScript.</p>
+<main hidden>
+<h1 id="title"></h1>
+<nav>
+  <button id="previous">Trước</button><select id="frames" aria-label="Ảnh"></select><button id="next">Sau</button>
+  <button id="save">Tải XML</button><button id="load">Mở XML đã lưu</button><input id="file" type="file" accept=".xml" hidden><button id="csv" hidden>Tải CSV</button>
+</nav>
+<div class="workspace">
+  <div>
+    <div class="toolbar">
+      <button id="zoomIn" aria-label="Phóng to">+</button><button id="zoomOut" aria-label="Thu nhỏ">−</button>
+      <button id="fit">Toàn ảnh</button><button id="pan" aria-pressed="false">Kéo ảnh</button>
+      <button id="toggle" aria-pressed="false">Ẩn box</button>
+    </div>
+    <canvas id="view" tabindex="0" aria-label="Ảnh đang xem"></canvas>
+    <p id="details"></p>
+  </div>
+  <fieldset id="controls" hidden>
+    <legend>Rectangle</legend>
+    <p><b>Nhãn đã được model gán sẵn và có lỗi.</b> Xem từng ảnh: thêm box thiếu, xóa box thừa, sửa box lệch hoặc sai lớp.</p>
+    <p>Chọn <b>Lớp</b> rồi kéo vùng trống để vẽ. Kéo box để di chuyển. Kéo góc vàng để đổi kích thước. Lăn chuột để phóng to. Phím <b>C</b> = car, <b>P</b> = person: đổi lớp box đang chọn (vàng), nếu không chọn box nào thì đặt lớp cho box sắp vẽ. Bấm vào box để chọn.</p>
+    <p><b>car</b>: ô tô con, SUV, bán tải, van, xe tải. <b>person</b>: người đi bộ hoặc đứng. Bỏ qua xe buýt và người đang đi xe. Bỏ qua vật nhỏ hơn khoảng 12×12 pixel.</p>
+    <button id="addBox" aria-pressed="false">Vẽ box mới</button>
+    <label>Box <select id="boxes"></select></label>
+    <label>Lớp <select id="label"></select></label>
+    <div class="edge-grid">
+      <label>x trái <input id="x1" type="number" step="any"></label>
+      <label>y trên <input id="y1" type="number" step="any"></label>
+      <label>x phải <input id="x2" type="number" step="any"></label>
+      <label>y dưới <input id="y2" type="number" step="any"></label>
+    </div>
+    <button id="apply">Áp dụng tọa độ</button>
+    <button id="remove">Xóa box</button><button id="undo">Hoàn tác</button>
+  </fieldset>
+  <fieldset id="tagPanel" hidden>
+    <legend>Tag điều kiện</legend>
+    <p>Chọn ngày hoặc đêm. Thêm tag thời tiết thấy trong ảnh.</p>
+    <div id="tagInputs"></div>
+  </fieldset>
+  <fieldset id="review" hidden>
+    <legend>Duyệt ảnh</legend>
+    <label id="checkedField"><input id="checked" type="checkbox"> Đã duyệt</label>
+    <label id="errorField">Loại lỗi <select id="errorType"></select></label>
+    <label id="boxField">Box ID <select id="boxId"></select></label>
+    <label>Cách xử lý <select id="action"></select></label>
+    <label id="noteField">Ghi chú <textarea id="note" rows="3"></textarea></label>
+  </fieldset>
+</div>
+<p id="progress"></p>
+<p id="message" role="status"></p>
+<div id="overview" class="table-wrap" hidden>
+  <table><thead><tr><th>Ảnh</th><th>Đã điền</th><th>Kết quả</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+</main>
+<script type="application/json" id="dataset">{"task": "t1", "title": "Rà nhãn 24 ảnh test", "file": "test_labels.xml", "classes": ["car", "person"], "errors": [], "actions": [], "tags": [], "images": [{"id": "r011", "name": "r011.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r011.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [167.0, 153.0, 216.0, 188.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [114.0, 125.0, 152.0, 169.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [235.0, 147.0, 243.0, 171.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [262.0, 146.0, 270.0, 172.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [89.0, 155.0, 105.0, 165.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [67.0, 152.0, 85.0, 166.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [244.0, 153.0, 263.0, 164.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [332.0, 130.0, 352.0, 179.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [273.0, 147.0, 290.0, 163.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [288.0, 139.0, 302.0, 176.0]}], "tags": [], "detail": ""}, {"id": "r012", "name": "r012.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r012.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [341.0, 131.0, 389.0, 163.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [38.0, 141.0, 71.0, 154.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [289.0, 139.0, 317.0, 158.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [79.0, 141.0, 93.0, 181.0]}], "tags": [], "detail": ""}, {"id": "r013", "name": "r013.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r013.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [70.0, 152.0, 143.0, 197.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [225.0, 152.0, 245.0, 169.0]}], "tags": [], "detail": ""}, {"id": "r014", "name": "r014.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r014.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [0.0, 168.0, 10.0, 205.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [58.0, 153.0, 68.0, 172.0]}], "tags": [], "detail": ""}, {"id": "r015", "name": "r015.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r015.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [313.0, 140.0, 464.0, 256.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [272.0, 156.0, 334.0, 210.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [398.0, 142.0, 480.0, 299.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [255.0, 153.0, 299.0, 195.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [0.0, 166.0, 19.0, 207.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [248.0, 154.0, 268.0, 186.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [39.0, 161.0, 48.0, 186.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [49.0, 158.0, 60.0, 187.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [163.0, 144.0, 224.0, 199.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [82.0, 158.0, 91.0, 185.0]}], "tags": [], "detail": ""}, {"id": "r016", "name": "r016.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r016.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [199.0, 138.0, 332.0, 180.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [99.0, 148.0, 121.0, 164.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [147.0, 148.0, 164.0, 159.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [168.0, 144.0, 190.0, 162.0]}], "tags": [], "detail": ""}, {"id": "r017", "name": "r017.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r017.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [180.0, 145.0, 241.0, 182.0]}], "tags": [], "detail": ""}, {"id": "r018", "name": "r018.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r018.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [394.0, 142.0, 443.0, 157.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [135.0, 151.0, 157.0, 165.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [66.0, 151.0, 77.0, 171.0]}], "tags": [], "detail": ""}, {"id": "r019", "name": "r019.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r019.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [46.0, 152.0, 101.0, 184.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [192.0, 143.0, 237.0, 182.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [160.0, 149.0, 182.0, 166.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [353.0, 145.0, 372.0, 154.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [230.0, 148.0, 241.0, 163.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [188.0, 148.0, 199.0, 165.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [144.0, 152.0, 164.0, 169.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [112.0, 146.0, 148.0, 174.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [180.0, 149.0, 191.0, 165.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [0.0, 274.0, 182.0, 300.0]}], "tags": [], "detail": ""}, {"id": "r020", "name": "r020.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r020.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [453.0, 167.0, 480.0, 203.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [160.0, 154.0, 181.0, 169.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [283.0, 150.0, 311.0, 168.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [0.0, 151.0, 18.0, 168.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [96.0, 149.0, 148.0, 183.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [348.0, 137.0, 365.0, 190.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [184.0, 152.0, 213.0, 172.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [11.0, 145.0, 61.0, 167.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [60.0, 155.0, 87.0, 171.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [306.0, 148.0, 319.0, 163.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [82.0, 153.0, 100.0, 170.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [313.0, 148.0, 332.0, 167.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [273.0, 150.0, 289.0, 166.0]}], "tags": [], "detail": ""}, {"id": "r021", "name": "r021.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r021.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [16.0, 150.0, 73.0, 185.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [190.0, 154.0, 213.0, 174.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [90.0, 153.0, 114.0, 172.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [0.0, 151.0, 23.0, 185.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [70.0, 156.0, 97.0, 175.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [108.0, 153.0, 124.0, 169.0]}], "tags": [], "detail": ""}, {"id": "r022", "name": "r022.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r022.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [60.0, 117.0, 103.0, 157.0]}], "tags": [], "detail": ""}, {"id": "r023", "name": "r023.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r023.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [216.0, 122.0, 298.0, 167.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [170.0, 114.0, 224.0, 134.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [335.0, 109.0, 352.0, 123.0]}], "tags": [], "detail": ""}, {"id": "r024", "name": "r024.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r024.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [1.0, 138.0, 115.0, 204.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [197.0, 130.0, 235.0, 257.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [268.0, 146.0, 310.0, 176.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [225.0, 126.0, 264.0, 241.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [121.0, 144.0, 166.0, 177.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [162.0, 149.0, 175.0, 161.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [106.0, 146.0, 125.0, 171.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [465.0, 143.0, 480.0, 169.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [227.0, 141.0, 236.0, 161.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [191.0, 143.0, 205.0, 160.0]}], "tags": [], "detail": ""}, {"id": "r025", "name": "r025.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r025.jpg", "boxes": [{"label": "person", "occluded": "0", "attributes": {}, "bounds": [271.0, 136.0, 312.0, 199.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [227.0, 150.0, 243.0, 163.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [50.0, 150.0, 66.0, 180.0]}], "tags": [], "detail": ""}, {"id": "r026", "name": "r026.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r026.jpg", "boxes": [{"label": "person", "occluded": "0", "attributes": {}, "bounds": [417.0, 125.0, 446.0, 213.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [165.0, 163.0, 186.0, 178.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [19.0, 151.0, 35.0, 194.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [298.0, 144.0, 319.0, 194.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [200.0, 163.0, 220.0, 177.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [0.0, 140.0, 12.0, 196.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [6.0, 149.0, 19.0, 195.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [209.0, 159.0, 236.0, 175.0]}], "tags": [], "detail": ""}, {"id": "r027", "name": "r027.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r027.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [241.0, 144.0, 316.0, 199.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [176.0, 159.0, 209.0, 186.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [54.0, 163.0, 91.0, 185.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [364.0, 147.0, 377.0, 178.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [0.0, 170.0, 7.0, 196.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [3.0, 163.0, 51.0, 183.0]}], "tags": [], "detail": ""}, {"id": "r028", "name": "r028.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r028.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [349.0, 126.0, 480.0, 247.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [230.0, 134.0, 249.0, 180.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [340.0, 140.0, 448.0, 191.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [115.0, 135.0, 132.0, 182.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [99.0, 139.0, 116.0, 180.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [50.0, 152.0, 85.0, 173.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [252.0, 148.0, 326.0, 176.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [275.0, 153.0, 316.0, 177.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [91.0, 151.0, 102.0, 171.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [0.0, 142.0, 27.0, 173.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [127.0, 154.0, 144.0, 169.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [146.0, 156.0, 158.0, 168.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [15.0, 143.0, 27.0, 173.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [95.0, 155.0, 131.0, 172.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [320.0, 145.0, 373.0, 180.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [28.0, 144.0, 42.0, 173.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [39.0, 150.0, 60.0, 172.0]}], "tags": [], "detail": ""}, {"id": "r029", "name": "r029.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r029.jpg", "boxes": [{"label": "person", "occluded": "0", "attributes": {}, "bounds": [321.0, 135.0, 347.0, 185.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [213.0, 149.0, 226.0, 161.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [407.0, 144.0, 447.0, 157.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [463.0, 147.0, 480.0, 159.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [449.0, 146.0, 478.0, 157.0]}], "tags": [], "detail": ""}, {"id": "r030", "name": "r030.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r030.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [166.0, 160.0, 182.0, 173.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [341.0, 150.0, 351.0, 169.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [3.0, 273.0, 228.0, 300.0]}], "tags": [], "detail": ""}, {"id": "r031", "name": "r031.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r031.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [81.0, 153.0, 123.0, 174.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [426.0, 140.0, 474.0, 167.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [259.0, 136.0, 282.0, 164.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [380.0, 136.0, 398.0, 176.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [281.0, 147.0, 306.0, 160.0]}], "tags": [], "detail": ""}, {"id": "r032", "name": "r032.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r032.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [194.0, 148.0, 219.0, 169.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [28.0, 155.0, 58.0, 172.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [380.0, 137.0, 392.0, 164.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [59.0, 153.0, 83.0, 169.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [396.0, 138.0, 403.0, 160.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [304.0, 140.0, 312.0, 164.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [117.0, 151.0, 133.0, 161.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [408.0, 142.0, 471.0, 162.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [55.0, 157.0, 71.0, 172.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [89.0, 150.0, 110.0, 164.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [407.0, 143.0, 437.0, 161.0]}], "tags": [], "detail": ""}, {"id": "r033", "name": "r033.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r033.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [176.0, 158.0, 190.0, 169.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [198.0, 150.0, 226.0, 174.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [26.0, 149.0, 43.0, 190.0]}, {"label": "car", "occluded": "0", "attributes": {}, "bounds": [141.0, 148.0, 174.0, 176.0]}], "tags": [], "detail": ""}, {"id": "r034", "name": "r034.jpg", "width": 480, "height": 300, "src": "../data/images/test_real/r034.jpg", "boxes": [{"label": "car", "occluded": "0", "attributes": {}, "bounds": [180.0, 151.0, 199.0, 160.0]}, {"label": "person", "occluded": "0", "attributes": {}, "bounds": [117.0, 144.0, 128.0, 175.0]}], "tags": [], "detail": ""}], "draft": "91ad9343f341e7be3b26"}</script>
+<script>
+const el = id => document.getElementById(id);
+if (el("dataset").textContent.trim().startsWith("{")) startEditor();
+
+function startEditor() {
+  const data = JSON.parse(el("dataset").textContent);
+  const {task, images} = data;
+  const editable = task === "t1", tagging = task === "t3", lot = task === "t2";
+  const reviewing = !editable && !tagging;
+  const canvas = el("view"), ctx = canvas.getContext("2d");
+  const coords = ["x1", "y1", "x2", "y2"];
+  const tagNames = {ngay: "Ngày", dem: "Đêm", mua: "Mưa", suong: "Sương"};
+  const errorNames = {dat: "Đạt", che_het: "Che hết", qua_nho: "Quá nhỏ",
+                      om_vung_che: "Ôm vùng che", sai_lop: "Sai lớp"};
+  const actionNames = {xoa: "Xóa", sua_box: "Sửa box", doi_lop: "Đổi lớp",
+                       giu: "Giữ", sua: "Sửa", loai: "Loại"};
+  const draftKey = "day18:" + task + ":" + data.draft;
+  const history = [];
+  const clone = object => JSON.parse(JSON.stringify(object));
+  const buttonState = (id, value) => el(id).setAttribute("aria-pressed", String(value));
+  const limit = (value, min, max) => Math.max(min, Math.min(value, max));
+  let frameIndex = 0, frame, image, selected = -1, visible = true, drag = null;
+  let panMode = false, addMode = false, dirty = false, restored = false;
+  let lastSaved = null;
+  let zoom = 1, offsetX = 0, offsetY = 0, width = 0, height = 0, ratio = 1;
+  const scale = () => zoom * Math.min(width / frame.width, height / frame.height);
+
+  const rows = images.map(item => ({id: item.id, da_duyet: "", box_id: "", loai_loi: "",
+                                    xu_ly: "", ghi_chu: "", quyet_dinh: "", ly_do: ""}));
+  try {
+    lastSaved = localStorage.getItem(draftKey);
+    const saved = JSON.parse(lastSaved);
+    if (saved?.items?.length === images.length) {
+      images.forEach((item, index) => {
+        if (editable) item.boxes = saved.items[index];
+        if (tagging) item.tags = saved.items[index];
+        if (reviewing) Object.assign(rows[index], saved.items[index]);
+      });
+      restored = true;
+    }
+  } catch (_) {
+    // Some browsers disable localStorage for local files.
+  }
+
+  function saveDraft() {
+    const items = reviewing ? rows : images.map(item => editable ? item.boxes : item.tags);
+    try {
+      if (localStorage.getItem(draftKey) !== lastSaved) {
+        dirty = true;
+        el("message").textContent = "Nháp đã đổi ở tab khác. Tải tệp của tab này trước khi đóng trang.";
+        return;
+      }
+      const draft = JSON.stringify({items});
+      localStorage.setItem(draftKey, draft);
+      lastSaved = draft;
+      dirty = false;
+      el("message").textContent = "Đã lưu nháp trong trình duyệt. Xong thì bấm Tải XML và chép file vào results/.";
+    } catch (_) {
+      dirty = true;
+      el("message").textContent = "Không lưu được nháp. Tải tệp trước khi đóng trang.";
+    }
+  }
+
+  el("instructions").hidden = true;
+  document.querySelector("main").hidden = false;
+  document.title = el("title").textContent = data.title;
+  el("controls").hidden = !editable;
+  el("tagPanel").hidden = !tagging;
+  el("review").hidden = el("overview").hidden = el("csv").hidden = !reviewing;
+  el("save").hidden = reviewing;
+  el("toggle").hidden = tagging;
+  images.forEach((item, index) => {
+    const text = item.id + (item.detail ? " · " + item.detail : "");
+    el("frames").add(new Option(text, index));
+  });
+  data.classes.forEach(label => el("label").add(new Option(label)));
+  const tagInputs = new Map();
+  if (tagging) for (const tag of data.tags) {
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = tag;
+    input.onchange = () => {
+      const tags = new Set(frame.tags);
+      if (input.checked) {
+        if (tag === "ngay") tags.delete("dem");
+        if (tag === "dem") tags.delete("ngay");
+        tags.add(tag);
+      } else tags.delete(tag);
+      frame.tags = data.tags.filter(key => tags.has(key));
+      showTags();
+      saveDraft();
+    };
+    const label = document.createElement("label");
+    label.append(input, " " + tagNames[tag] + " (" + tag + ")");
+    el("tagInputs").append(label);
+    tagInputs.set(tag, input);
+  }
+
+  if (reviewing) {
+    el("checkedField").hidden = el("errorField").hidden = el("boxField").hidden = !lot;
+    el("errorType").add(new Option("Chọn", ""));
+    for (const type of data.errors) el("errorType").add(new Option(errorNames[type] + " (" + type + ")", type));
+    el("action").add(new Option("Chọn", ""));
+    const actions = lot ? data.actions : task === "parents" ? ["giu", "loai"] : ["giu", "sua", "loai"];
+    for (const action of actions) el("action").add(new Option(actionNames[action] + " (" + action + ")", action));
+    if (!lot) el("noteField").firstChild.textContent = "Lý do ";
+    for (const id of ["checked", "errorType", "action", "boxId", "note"]) el(id).oninput = updateReview;
+  }
+
+  function showTags() {
+    for (const [tag, input] of tagInputs) input.checked = frame.tags.includes(tag);
+    const completed = images.filter(item => item.tags.includes("ngay") || item.tags.includes("dem")).length;
+    el("progress").textContent = completed + "/" + images.length + " ảnh có tag ngày hoặc đêm.";
+  }
+
+  function reviewComplete(row) {
+    if (!lot) return Boolean(row.quyet_dinh && row.ly_do.trim());
+    return row.da_duyet === "co" && Boolean(row.loai_loi) &&
+      (row.loai_loi === "dat" || Boolean(row.box_id && row.xu_ly && row.ghi_chu.trim()));
+  }
+
+  function table() {
+    const body = el("rows");
+    body.replaceChildren();
+    rows.forEach((row, index) => {
+      const tr = body.insertRow();
+      const button = document.createElement("button");
+      button.textContent = row.id;
+      button.onclick = () => show(index);
+      if (index === frameIndex) button.setAttribute("aria-current", "true");
+      tr.insertCell().append(button);
+      tr.insertCell().textContent = reviewComplete(row) ? "Có" : "Chưa";
+      tr.insertCell().textContent = row.loai_loi || row.quyet_dinh;
+    });
+    el("progress").textContent = rows.filter(reviewComplete).length + "/" + rows.length + " ảnh đã điền đủ.";
+  }
+
+  function reviewFields() {
+    const row = rows[frameIndex];
+    if (lot) {
+      el("checked").checked = row.da_duyet === "co";
+      el("errorType").value = row.loai_loi;
+      el("boxId").replaceChildren(new Option("Chọn box", ""));
+      for (const box of frame.boxes) {
+        const id = box.attributes.box_id;
+        el("boxId").add(new Option(id + " · " + box.label, id));
+      }
+      el("boxId").value = row.box_id;
+      const error = row.loai_loi && row.loai_loi !== "dat";
+      el("boxId").disabled = el("action").disabled = !error;
+    }
+    el("action").value = lot ? row.xu_ly : row.quyet_dinh;
+    el("note").value = lot ? row.ghi_chu : row.ly_do;
+  }
+
+  function updateReview(event) {
+    const row = rows[frameIndex];
+    if (lot) {
+      const kind = el("errorType").value;
+      const error = kind && kind !== "dat";
+      Object.assign(row, {da_duyet: el("checked").checked ? "co" : "", box_id: error ? el("boxId").value : "",
+                         loai_loi: kind, xu_ly: error ? el("action").value : "", ghi_chu: el("note").value});
+      if (event.target.id !== "note") {
+        reviewFields();
+        choose(frame.boxes.findIndex(box => box.attributes.box_id === row.box_id));
+      }
+    } else Object.assign(row, {quyet_dinh: el("action").value, ly_do: el("note").value});
+    table();
+    saveDraft();
+  }
+
+  function constrainPan() {
+    const s = scale(), w = frame.width * s, h = frame.height * s;
+    offsetX = w <= width ? (width - w) / 2 : limit(offsetX, width - w, 0);
+    offsetY = h <= height ? (height - h) / 2 : limit(offsetY, height - h, 0);
+  }
+
+  function outline(bounds, color) {
+    const [x, y, r, b] = bounds;
+    ctx.strokeStyle = color;
+    ctx.strokeRect(x, y, r - x, b - y);
+  }
+
+  function corners([x, y, r, b]) {
+    return [[x, y], [r, y], [x, b], [r, b]];
+  }
+
+  function paint(preview) {
+    const s = scale();
+    if (!s) return;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(s, s);
+    if (image.complete && image.naturalWidth) ctx.drawImage(image, 0, 0, frame.width, frame.height);
+    ctx.lineWidth = 1.5 / s;
+    ctx.font = 13 / s + "px system-ui";
+    if (visible) frame.boxes.forEach((box, index) => {
+      const [x, y, r, b] = box.bounds;
+      const color = index === selected ? "#ffe45c" : "#49ffe2";
+      const text = box.label + (box.attributes.box_id ? " · " + box.attributes.box_id : "");
+      outline(box.bounds, color);
+      const dx = limit(x, 0, Math.max(0, frame.width - ctx.measureText(text).width - 6 / s));
+      const dy = Math.max(y - 4 / s, 13 / s);
+      ctx.fillStyle = "#142337";
+      ctx.fillRect(dx, dy - 13 / s, ctx.measureText(text).width + 6 / s, 16 / s);
+      ctx.fillStyle = color;
+      ctx.fillText(text, dx + 3 / s, dy);
+      if (editable && index === selected && !preview) for (const [px, py] of corners([x, y, r, b])) {
+        ctx.fillRect(px - 3 / s, py - 3 / s, 6 / s, 6 / s);
+      }
+    });
+    if (preview) outline(preview, "#ffee62");
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    width = rect.width;
+    height = rect.height;
+    ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    constrainPan();
+    paint();
+  }
+
+  function setZoom(target, screenX = width / 2, screenY = height / 2) {
+    if (!scale()) return;
+    const [x, y] = imagePoint([screenX, screenY]);
+    zoom = limit(target, 1, 32);
+    offsetX = screenX - x * scale();
+    offsetY = screenY - y * scale();
+    constrainPan();
+    paint();
+  }
+
+  function choose(index, keepCoords = false) {
+    selected = index;
+    const box = frame.boxes[index];
+    if (editable) {
+      el("boxes").replaceChildren(new Option("Chọn box", "-1"));
+      frame.boxes.forEach((item, i) => el("boxes").add(new Option((i + 1) + " · " + item.label, i)));
+      el("boxes").value = String(index);
+      if (!keepCoords) coords.forEach((key, i) => el(key).value = box ? box.bounds[i] : "");
+      if (box) el("label").value = box.label;
+      el("remove").disabled = el("apply").disabled = !box;
+      el("undo").disabled = history.length === 0;
+    }
+    if (box) {
+      const [x, y, r, b] = box.bounds.map(value => Number(value.toFixed(2)));
+      el("details").textContent = box.label + (box.attributes.box_id ? " · " + box.attributes.box_id : "") +
+        " · (" + x + ", " + y + ") – (" + r + ", " + b + ") px";
+    } else el("details").textContent = frame.detail || "";
+    paint();
+  }
+
+  function show(index) {
+    frameIndex = limit(index, 0, images.length - 1);
+    frame = images[frameIndex];
+    el("frames").value = String(frameIndex);
+    el("previous").disabled = frameIndex === 0;
+    el("next").disabled = frameIndex === images.length - 1;
+    zoom = 1;
+    drag = null;
+    image = new Image();
+    image.onload = () => paint();
+    image.onerror = () => el("message").textContent = "Không mở được ảnh. Tải đủ repo về máy rồi mở offline/label.html trong thư mục đó.";
+    image.src = frame.src;
+    choose(-1);
+    resize();
+    if (tagging) showTags();
+    if (reviewing) {
+      reviewFields();
+      table();
+      if (lot && rows[frameIndex].box_id) choose(frame.boxes.findIndex(box => box.attributes.box_id === rows[frameIndex].box_id));
+    }
+  }
+
+  function remember() {
+    history.push({frameIndex, selected, boxes: clone(frame.boxes)});
+    if (history.length > 50) history.shift();
+  }
+
+  function update(bounds, old, keepCoords = false) {
+    const [x, y, r, b] = bounds;
+    if (!bounds.every(Number.isFinite) || !(0 <= x && x < r && r <= frame.width && 0 <= y && y < b && b <= frame.height)) {
+      el("message").textContent = "Box rỗng hoặc vượt biên. Sửa tọa độ theo kích thước ảnh.";
+      return;
+    }
+    const box = {bounds, label: el("label").value, occluded: old?.occluded || "0", attributes: old?.attributes || {}};
+    remember();
+    if (old) frame.boxes[selected] = box;
+    else frame.boxes.push(box);
+    choose(old ? selected : frame.boxes.length - 1, keepCoords);
+    saveDraft();
+  }
+
+  function remove() {
+    if (selected < 0) return;
+    remember();
+    frame.boxes.splice(selected, 1);
+    choose(-1);
+    saveDraft();
+  }
+
+  function undo() {
+    const state = history.pop();
+    if (!state) return;
+    images[state.frameIndex].boxes = state.boxes;
+    if (frameIndex !== state.frameIndex) show(state.frameIndex);
+    choose(state.selected);
+    saveDraft();
+  }
+
+  function screenPoint(event) {
+    const rect = canvas.getBoundingClientRect();
+    return [event.clientX - rect.left, event.clientY - rect.top];
+  }
+
+  function imagePoint([x, y]) {
+    const s = scale();
+    return [(x - offsetX) / s, (y - offsetY) / s];
+  }
+
+  function boxAt([x, y]) {
+    let smallest = Infinity, index = -1;
+    if (visible) frame.boxes.forEach(({bounds: [l, t, r, b]}, i) => {
+      const area = (r - l) * (b - t);
+      if (l <= x && x <= r && t <= y && y <= b && area < smallest) {
+        smallest = area;
+        index = i;
+      }
+    });
+    return index;
+  }
+
+  function dragBounds(state, point) {
+    const [ax, ay] = imagePoint(state.start);
+    const [px, py] = imagePoint(point);
+    const x = limit(Math.round(px), 0, frame.width), y = limit(Math.round(py), 0, frame.height);
+    if (state.kind === "draw") {
+      const startX = limit(Math.round(ax), 0, frame.width), startY = limit(Math.round(ay), 0, frame.height);
+      return [Math.min(startX, x), Math.min(startY, y), Math.max(startX, x), Math.max(startY, y)];
+    }
+    const [l, t, r, b] = state.bounds;
+    if (state.kind === "move") {
+      const dx = limit(Math.round(px - ax), -l, frame.width - r);
+      const dy = limit(Math.round(py - ay), -t, frame.height - b);
+      return [l + dx, t + dy, r + dx, b + dy];
+    }
+    const left = state.corner % 2 === 0, top = state.corner < 2;
+    const minWidth = Math.min(1, r - l), minHeight = Math.min(1, b - t);
+    return [left ? Math.min(x, r - minWidth) : l, top ? Math.min(y, b - minHeight) : t,
+            left ? r : Math.max(x, l + minWidth), top ? b : Math.max(y, t + minHeight)];
+  }
+
+  function setAdd(value) {
+    addMode = value;
+    buttonState("addBox", value);
+  }
+
+  el("previous").onclick = () => show(frameIndex - 1);
+  el("next").onclick = () => show(frameIndex + 1);
+  el("frames").onchange = () => show(Number(el("frames").value));
+  el("boxes").onchange = () => choose(Number(el("boxes").value));
+  el("toggle").onclick = () => {
+    visible = !visible;
+    el("toggle").textContent = visible ? "Ẩn box" : "Hiện box";
+    buttonState("toggle", !visible);
+    choose(-1);
+  };
+  el("zoomIn").onclick = () => setZoom(zoom * 1.25);
+  el("zoomOut").onclick = () => setZoom(zoom / 1.25);
+  el("fit").onclick = () => setZoom(1);
+  el("pan").onclick = () => {
+    panMode = !panMode;
+    buttonState("pan", panMode);
+    canvas.classList.toggle("pan", panMode);
+  };
+  el("addBox").onclick = () => setAdd(!addMode);
+  el("apply").onclick = () => update(coords.map(key => el(key).valueAsNumber), frame.boxes[selected]);
+  el("label").onchange = () => {
+    const box = frame.boxes[selected];
+    if (box) update(box.bounds, box, true);
+  };
+  el("remove").onclick = remove;
+  el("undo").onclick = undo;
+
+  document.addEventListener("keydown", event => {
+    if (event.target.matches("input,textarea,select,[contenteditable]")) return;
+    if (event.key === "+" || event.key === "=") setZoom(zoom * 1.25);
+    else if (event.key === "-") setZoom(zoom / 1.25);
+    else if (editable && (event.key === "Delete" || event.key === "Backspace")) remove();
+    else if (editable && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") undo();
+    else return;
+    event.preventDefault();
+  });
+
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+    if (!drag && event.deltaY) setZoom(zoom * (event.deltaY < 0 ? 1.15 : 1 / 1.15), ...screenPoint(event));
+  }, {passive: false});
+
+  canvas.onpointerdown = event => {
+    if (drag || (event.button !== 0 && event.button !== 1)) return;
+    event.preventDefault();
+    canvas.focus({preventScroll: true});
+    const start = screenPoint(event);
+    const [x, y] = imagePoint(start);
+    const state = {id: event.pointerId, start, offsetX, offsetY, kind: "click"};
+    if (panMode || event.shiftKey || event.button === 1) state.kind = "pan";
+    else if (editable && visible) {
+      const active = frame.boxes[selected];
+      const corner = active && !addMode ? corners(active.bounds).findIndex(([px, py]) =>
+        Math.hypot(px - x, py - y) * scale() <= 8) : -1;
+      const hit = addMode ? -1 : corner >= 0 ? selected : boxAt([x, y]);
+      if (hit >= 0) {
+        choose(hit);
+        Object.assign(state, {kind: corner >= 0 ? "resize" : "move", corner, bounds: frame.boxes[hit].bounds});
+      } else state.kind = "draw";
+    }
+    drag = state;
+    canvas.setPointerCapture(event.pointerId);
+  };
+
+  canvas.onpointermove = event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const point = screenPoint(event);
+    if (drag.kind === "pan") {
+      offsetX = drag.offsetX + point[0] - drag.start[0];
+      offsetY = drag.offsetY + point[1] - drag.start[1];
+      constrainPan();
+      paint();
+    } else if (drag.kind !== "click") paint(dragBounds(drag, point));
+  };
+
+  canvas.onpointercancel = () => { drag = null; paint(); };
+  canvas.onpointerup = event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const state = drag;
+    drag = null;
+    const point = screenPoint(event);
+    const distance = Math.hypot(point[0] - state.start[0], point[1] - state.start[1]);
+    if (state.kind === "pan") paint();
+    else if (state.kind === "click" || distance < 3) {
+      choose(boxAt(imagePoint(point)));
+      if (lot && selected >= 0 && !el("boxId").disabled) {
+        el("boxId").value = frame.boxes[selected].attributes.box_id;
+        updateReview({target: el("boxId")});
+      }
+    } else {
+      const bounds = dragBounds(state, point);
+      if (state.kind === "draw") {
+        choose(-1);
+        setAdd(false);
+      }
+      if (bounds[0] < bounds[2] && bounds[1] < bounds[3]) {
+        update(bounds, frame.boxes[selected]);
+        if (state.kind === "draw") choose(-1);  // để phím C/P không đổi lớp box vừa vẽ
+      } else paint();
+    }
+  };
+
+  function download(contents, type, name) {
+    const url = URL.createObjectURL(new Blob([contents], {type}));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    dirty = false;
+    const folder = "results/";
+    el("message").textContent = "Đã tải " + name + ". Chuyển tệp vào " + folder + ".";
+  }
+
+  el("csv").onclick = () => {
+    const fields = lot ? ["id", "da_duyet", "box_id", "loai_loi", "xu_ly", "ghi_chu"] : ["id", "quyet_dinh", "ly_do"];
+    const completed = rows.filter(reviewComplete);
+    if (!completed.length) {
+      el("message").textContent = "Chưa có dòng nào điền đủ. Hoàn thành phần duyệt rồi tải CSV.";
+      return;
+    }
+    const quote = value => '"' + value.replace(/"/g, '""') + '"';
+    const lines = completed.map(row => fields.map(key => quote(row[key])).join(","));
+    const filename = {t2: "t2_review.csv", parents: "t5_parents.csv", variants: "t5_review.csv"}[task];
+    download("\uFEFF" + [fields.join(","), ...lines].join("\r\n") + "\r\n", "text/csv;charset=utf-8", filename);
+    if (completed.length !== rows.length) el("message").textContent += " CSV chỉ có các dòng đã điền đủ.";
+  };
+
+  el("save").onclick = () => {
+    if (tagging && !images.some(item => item.tags.includes("ngay") || item.tags.includes("dem"))) {
+      el("message").textContent = "Chọn ngày hoặc đêm cho các ảnh được giao rồi tải XML.";
+      return;
+    }
+    const doc = document.implementation.createDocument("", "annotations");
+    function add(parent, tag, attrs = {}, text = "") {
+      const node = parent.appendChild(doc.createElement(tag));
+      Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+      if (text) node.textContent = text;
+      return node;
+    }
+    const root = doc.documentElement;
+    add(root, "version", {}, "1.1");
+    const metadata = add(add(root, "meta"), "task");
+    add(metadata, "name", {}, data.title);
+    add(metadata, "size", {}, String(images.length));
+    images.forEach(({name, width, height, boxes, tags}, id) => {
+      const img = add(root, "image", {name, width, height, id});
+      if (tagging) for (const label of tags) add(img, "tag", {label, source: "manual"});
+      else for (const {label, occluded, bounds: [xtl, ytl, xbr, ybr], attributes} of boxes) {
+        const box = add(img, "box", {label, occluded, xtl, ytl, xbr, ybr, z_order: 0, source: "manual"});
+        Object.entries(attributes).forEach(([name, value]) => add(box, "attribute", {name}, value));
+      }
+    });
+    download('<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(doc) + "\n",
+             "text/xml;charset=utf-8", data.file);
+  };
+
+  el("load").onclick = () => el("file").click();
+  el("file").onchange = async () => {
+    const file = el("file").files[0];
+    if (!file) return;
+    const doc = new DOMParser().parseFromString(await file.text(), "text/xml");
+    let count = 0;
+    for (const node of doc.querySelectorAll("image")) {
+      const item = images.find(entry => entry.name === node.getAttribute("name"));
+      if (!item) continue;
+      item.boxes = [...node.querySelectorAll("box")].map(box => ({label: box.getAttribute("label"), occluded: "0",
+        attributes: {}, bounds: ["xtl", "ytl", "xbr", "ybr"].map(key => Number(box.getAttribute(key)))}));
+      count += item.boxes.length;
+    }
+    history.length = 0;
+    el("file").value = "";
+    show(frameIndex);
+    saveDraft();
+    el("message").textContent = "Đã mở " + count + " box.";
+  };
+  document.addEventListener("keydown", event => {
+    const label = {c: "car", p: "person"}[event.key.toLowerCase()];
+    if (!label || event.ctrlKey || event.metaKey || event.target.matches("input,textarea")) return;
+    el("label").value = label;
+    el("label").onchange();
+  });
+
+  window.addEventListener("beforeunload", event => {
+    if (dirty) { event.preventDefault(); event.returnValue = ""; }
+  });
+  show(0);
+  new ResizeObserver(resize).observe(canvas);
+  if (restored) el("message").textContent = "Đã mở nháp trong trình duyệt.";
+}
+</script>
+</html>

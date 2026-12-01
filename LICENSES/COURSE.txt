@@ -1,7 +1,2 @@
 VinUni AI20k, Day 18
-Mã bài thực hành, sơ đồ và hình mũi tên được biên soạn cho khóa học.
-Ảnh dây an toàn và vô lăng được tạo cho khóa học bằng OpenAI ImageGen.
-Tên gốc: ai-belt-occluded-segments.jpg và ai-wheel-hand-occlusion.jpg.
-Ảnh dùng trong bài được mã hóa lại JPEG. Mask nháp được biên soạn cho bài.
-
-Quyền tái phân phối đang chờ xác nhận từ đơn vị phụ trách khóa học.
+Mã bài thực hành và tài liệu được biên soạn cho khóa học.

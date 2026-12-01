@@ -1,79 +1,62 @@
-# Day 18 · Synthetic II: domain gap và augmentation
+# Day 18 · Domain gap và augmentation
 
-Bài thực hành trên lớp · **Thứ Tư, 02/12/2026, 13:30–17:30** · **100 điểm**.
+Bài lab **cá nhân** · **Thứ Tư 02/12/2026, 13:30–17:30** · hạn nộp **12:00 trưa Thứ Năm 03/12/2026** (giờ Việt Nam) · **100 điểm**.
 
-Sửa box trên ảnh thật, đo chênh lệch recall giữa hai tập test, kiểm lô synthetic, gắn thẻ điều kiện và sửa nhãn sau augmentation. Điền sáu ô trong [Phiếu nhận lô](submission/PHIEU_NHAN_LO.md). Nộp một tệp ZIP trước **17:30** theo [SUBMISSION.md](SUBMISSION.md).
+Bạn có ít ảnh đường thật và nhiều ảnh simulator (CARLA). Nhiệm vụ: làm cho **YOLO26n** phát hiện `car` và `person` trên ảnh thật tốt nhất có thể.
 
-## 1. Chuẩn bị
+1. **Rà nhãn** 24 ảnh test và 30 ảnh train thật. Nhãn được model lớn (YOLO26x) gán sẵn và có lỗi.
+2. Đo **baseline**: chỉ ảnh thật, chỉ ảnh synthetic.
+3. Thử **augmentation** từ đơn giản đến nâng cao, **chọn lọc ảnh synthetic** và trộn với ảnh thật.
+4. Đánh giá, kết luận trong [REPORT.md](REPORT.md) và nộp repo public kèm dữ liệu đã dùng.
 
-- Cài Python 3.12 trước giờ học. Trên Windows, chọn **Windows installer (64-bit)** của bản 3.12.x. Trong bộ cài, bật **Add python.exe to PATH** và cài Python Launcher. Trên macOS, mở gói **macOS 64-bit universal2 installer** của bản 3.12.x rồi làm theo các bước cài. [Trang tải Python](https://www.python.org/downloads/)
-- Cài Git cho hệ điều hành đang dùng. Đóng và mở lại PowerShell hoặc Terminal sau khi cài Python hay Git. [Trang tải Git](https://git-scm.com/downloads)
-- Tuyến mặc định dùng trình duyệt Chrome hoặc Edge. Tuyến này chạy từ tệp HTML trên máy. Dữ liệu có sẵn trong repo. Máy 8–16 GB RAM dùng được và không cần GPU.
-- Dùng trình soạn thảo văn bản để điền phiếu Markdown, ví dụ Notepad trên Windows hoặc TextEdit ở chế độ văn bản thuần trên macOS. Giữ tên tệp và mã hóa UTF-8 khi lưu.
-- Với CVAT cục bộ đã sẵn sàng, có thể dùng cho T1–T3 và nhận cùng thang điểm. Nếu vướng quá 3 phút, chuyển sang editor. T5 dùng editor trên cả hai tuyến. [Cài và dùng CVAT cục bộ](cvat/SETUP.md)
+## 1. Fork repo
 
-## 2. Clone và cài Pillow
+1. Mở repo lớp: `https://github.com/VinUni-AI20k/K5-L2L3-Lab-Day18-DomainGap-Augmentation`.
+2. Bấm **Fork**, đặt tên `Day18-<MSSV>`. Không đưa họ tên hay email vào tên repo hoặc nội dung bài.
+3. Giữ repo ở chế độ **public**.
 
-Chọn thư mục ngắn, có quyền ghi, ưu tiên tên không dấu và không có dấu cách. Ví dụ `C:\l23\day18` hoặc `~/l23/day18`. Nếu không ghi được vào `C:\l23`, dùng một thư mục ngắn trong thư mục người dùng. Đặt đường dẫn có dấu cách trong dấu ngoặc kép. Chạy từng dòng trong khối đúng hệ điều hành. Nếu một dòng báo lỗi, xem bảng bên dưới trước khi chạy tiếp.
+## 2. Nơi chạy
 
-URL repo lớp được đăng trên [LMS VinUni](https://aithucchien.vinuni.edu.vn/) trước giờ học. Lệnh clone bên dưới dùng URL của repo lớp. Nếu đã clone, mở thư mục đó và bỏ qua lệnh clone. Chạy các lệnh làm bài tại thư mục có `requirements.txt`.
-
-### Windows · PowerShell
-
-```powershell
-git --version
-py -3.12 --version
-New-Item -ItemType Directory -Force C:\l23
-Set-Location C:\l23
-git clone https://github.com/VinUni-AI20k/K5-L2L3-Lab-Day18-DomainGap-Augmentation.git day18
-Set-Location day18
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements.txt
-.\.venv\Scripts\python.exe scripts/lab.py doctor
-.\.venv\Scripts\python.exe -m unittest discover -s tests
-```
-
-### macOS · Terminal
-
-```sh
-git --version
-python3.12 --version
-mkdir -p ~/l23
-cd ~/l23
-git clone https://github.com/VinUni-AI20k/K5-L2L3-Lab-Day18-DomainGap-Augmentation.git day18
-cd day18
-python3.12 -m venv .venv
-.venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
-.venv/bin/python scripts/lab.py doctor
-.venv/bin/python -m unittest discover -s tests
-```
-
-Chạy lệnh tại thư mục `day18`, nơi có `requirements.txt` và `scripts/`. Để dán nguyên lệnh bắt đầu bằng `python` trong các trang còn lại, chạy `.\.venv\Scripts\Activate.ps1` trên Windows hoặc `source .venv/bin/activate` trên macOS. Mỗi khi mở terminal mới, vào lại `day18` và chạy lệnh này.
-
-Nếu PowerShell chặn script kích hoạt, thay chữ `python` đầu mỗi lệnh bằng `.\.venv\Scripts\python.exe`. Trên macOS cũng có thể dùng `.venv/bin/python` theo cách này.
-
-### Khi cài đặt gặp lỗi
-
-| Dấu hiệu | Cách xử lý |
+| Việc | Ở đâu |
 |---|---|
-| Thiếu lệnh `git`, `py` hoặc `python3.12` | Mở lại terminal rồi kiểm tra đã cài đúng Git và Python 3.12. Nếu Windows thiếu `py` nhưng `python --version` hiện 3.12.x, dùng `python -m venv .venv` để tạo venv. |
-| Clone bị từ chối hoặc báo thư mục đã tồn tại | Kiểm tra quyền vào repo lớp. Nếu đã clone đủ, vào thư mục đó và dùng lại. Nếu không lấy được repo, báo TA để nhận bản của lớp. Giữ bản đang làm khi chuyển thư mục. |
-| Không tạo được venv, không có wheel hoặc thấy `Thiếu Pillow` | Kiểm tra bản Python 3.12 và quyền ghi vào thư mục. Chạy lại lệnh cài bằng Python trong `.venv`. Nếu vẫn lỗi, gửi dòng lỗi cho TA để kiểm tra môi trường. |
-| `doctor` báo thiếu tệp, ảnh sai hoặc unittest báo lỗi | Kiểm tra đang ở gốc repo và đã lấy đủ bản lớp. Báo TA kèm dòng lỗi và tên tệp. Sao lưu `submission/` trước khi thay bản cài. |
-| Tiếng Việt hiển thị sai trên Windows | Dùng PowerShell trong Windows Terminal. Nếu dùng Command Prompt, chạy `chcp 65001` rồi thử lại. Lưu CSV và Markdown bằng UTF-8. |
+| Rà nhãn, lọc ảnh synthetic | Máy cá nhân, mở file trong `offline/` bằng Chrome hoặc Edge. Không cần cài gì |
+| Train | **Google Colab** hoặc **Kaggle** có GPU, dùng [day18.ipynb](day18.ipynb). Máy có GPU/chip Apple cũng được |
 
-### Nếu dùng Git để lưu bản làm trên máy
+Mở notebook (cả hai đều miễn phí):
 
-Bài nộp là ZIP. Chỉ cần đặt thông tin tác giả nếu dùng `git commit` để lưu tiến độ. Thay `TEN_TAI_KHOAN` và `EMAIL_NOREPLY` bằng tên tài khoản GitHub và địa chỉ noreply trong **Settings → Emails**. Chạy tại gốc repo. Nếu Git báo thiếu danh tính, chạy ba lệnh này rồi thử commit lại.
+- **Colab:** *File → Open notebook → GitHub*, dán link fork, chọn `day18.ipynb`. Bật *Runtime → Change runtime type → T4 GPU*.
+- **Kaggle:** tải `day18.ipynb` về, tạo notebook mới, *File → Import Notebook*. Ở *Settings* chọn *Accelerator → GPU T4 x2* và bật *Internet*. Cần xác minh số điện thoại trước, nên làm **trước buổi học**.
+
+Tải repo về máy:
 
 ```sh
-git config --local user.name "TEN_TAI_KHOAN"
-git config --local user.email "EMAIL_NOREPLY"
-git var GIT_AUTHOR_IDENT
+git clone https://github.com/<TAI_KHOAN>/Day18-<MSSV>.git
 ```
 
-## 3. Bắt đầu làm bài
+Train trên máy cá nhân (Python 3.12):
 
-1. Mở [GUIDE.md](GUIDE.md) cùng [CHECKLIST.md](CHECKLIST.md).
-2. Theo [CHECKPOINTS.md](CHECKPOINTS.md) để chuyển bài đúng giờ. Xem cách tính điểm trong [RUBRIC.md](RUBRIC.md).
-3. Giữ dữ liệu gốc theo [RULES.md](RULES.md). Lưu các tệp của bài trong `submission/` và nộp theo [SUBMISSION.md](SUBMISSION.md).
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python scripts/lab.py doctor
+```
+
+Windows PowerShell: `py -3.12 -m venv .venv` rồi `.\.venv\Scripts\Activate.ps1`.
+
+## 3. Làm bài
+
+Theo [GUIDE.md](GUIDE.md). Điểm ở [RUBRIC.md](RUBRIC.md), quy tắc ở [RULES.md](RULES.md), nộp ở [SUBMISSION.md](SUBMISSION.md).
+
+## Dữ liệu
+
+Ảnh cỡ 480×300, hai lớp `person` và `car`.
+
+| Thư mục | Số lượng | Nhãn | Dùng để |
+|---|---:|---|---|
+| `data/images/test_real` | 24 | gán sẵn, **bạn rà** | Đánh giá model |
+| `data/images/real_train` | 30 | gán sẵn, **bạn rà** | Train |
+| `data/images/synth` | 448 | có sẵn (từ simulator) | Train, bạn chọn lọc |
+| `data/images/test_synth` | 24 | có sẵn | Đo gap |
+| `data/objects` | 161 car, 442 person | | Vật thể cắt sẵn từ simulator để dán vào ảnh |
+| `data/synth.csv` | 448 dòng | | Map, ngày/đêm, mưa, sương, số vật thể của từng ảnh synthetic |
