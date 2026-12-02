@@ -1,0 +1,84 @@
+{
+  "name": "thu6s1",
+  "seed": 1,
+  "config": {
+    "note": "Lặp lại đúng cấu hình thu6 với seed 1 để xem chênh lệch do ngẫu nhiên lớn cỡ nào.",
+    "real": 1,
+    "synth": {
+      "count": 100
+    },
+    "augment": {
+      "fliplr": 0.5
+    },
+    "offline": {
+      "copies": 1,
+      "apply_to": "synth",
+      "style": "hist"
+    },
+    "iterations": 400,
+    "imgsz": 480,
+    "freeze": 10
+  },
+  "train_images": {
+    "real": 30,
+    "synth": 100,
+    "augmented": 100
+  },
+  "device": "0",
+  "train_seconds": 84,
+  "labels": "b283c894920c",
+  "metrics": {
+    "test_real": {
+      "person": {
+        "support": 27,
+        "tp": 10,
+        "fp": 10,
+        "ap50": 45.4,
+        "recall": 37.0,
+        "precision": 50.0
+      },
+      "car": {
+        "support": 113,
+        "tp": 69,
+        "fp": 21,
+        "ap50": 68.3,
+        "recall": 61.1,
+        "precision": 76.7
+      },
+      "all": {
+        "support": 140,
+        "tp": 79,
+        "fp": 31,
+        "ap50": 56.8,
+        "recall": 56.4,
+        "precision": 71.8
+      }
+    },
+    "test_synth": {
+      "person": {
+        "support": 26,
+        "tp": 25,
+        "fp": 1,
+        "ap50": 99.9,
+        "recall": 96.2,
+        "precision": 96.2
+      },
+      "car": {
+        "support": 22,
+        "tp": 22,
+        "fp": 0,
+        "ap50": 100.0,
+        "recall": 100.0,
+        "precision": 100.0
+      },
+      "all": {
+        "support": 48,
+        "tp": 47,
+        "fp": 1,
+        "ap50": 100.0,
+        "recall": 97.9,
+        "precision": 97.9
+      }
+    }
+  }
+}

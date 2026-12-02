@@ -1,0 +1,89 @@
+{
+  "name": "thu9",
+  "seed": 0,
+  "config": {
+    "note": "Từ thu8, lặp ảnh thật 3 lần vì thu7 cho thấy tăng tỉ lệ ảnh thật giúp lớp person.",
+    "real": 3,
+    "synth": {
+      "count": 100
+    },
+    "augment": {
+      "fliplr": 0.5,
+      "hsv_h": 0.015,
+      "hsv_s": 0.5,
+      "hsv_v": 0.4,
+      "translate": 0.1,
+      "scale": 0.3
+    },
+    "offline": {
+      "copies": 1,
+      "apply_to": "synth",
+      "style": "hist"
+    },
+    "iterations": 400,
+    "imgsz": 480,
+    "freeze": 10
+  },
+  "train_images": {
+    "real": 90,
+    "synth": 100,
+    "augmented": 100
+  },
+  "device": "0",
+  "train_seconds": 85,
+  "labels": "b283c894920c",
+  "metrics": {
+    "test_real": {
+      "person": {
+        "support": 27,
+        "tp": 11,
+        "fp": 10,
+        "ap50": 40.3,
+        "recall": 40.7,
+        "precision": 52.4
+      },
+      "car": {
+        "support": 113,
+        "tp": 69,
+        "fp": 16,
+        "ap50": 68.0,
+        "recall": 61.1,
+        "precision": 81.2
+      },
+      "all": {
+        "support": 140,
+        "tp": 80,
+        "fp": 26,
+        "ap50": 54.1,
+        "recall": 57.1,
+        "precision": 75.5
+      }
+    },
+    "test_synth": {
+      "person": {
+        "support": 26,
+        "tp": 26,
+        "fp": 0,
+        "ap50": 100.0,
+        "recall": 100.0,
+        "precision": 100.0
+      },
+      "car": {
+        "support": 22,
+        "tp": 22,
+        "fp": 0,
+        "ap50": 100.0,
+        "recall": 100.0,
+        "precision": 100.0
+      },
+      "all": {
+        "support": 48,
+        "tp": 48,
+        "fp": 0,
+        "ap50": 100.0,
+        "recall": 100.0,
+        "precision": 100.0
+      }
+    }
+  }
+}
