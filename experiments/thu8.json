@@ -1,0 +1,23 @@
+{
+  "note": "Kết hợp hai thay đổi có ích nhất: style hist của thu6 và augmentation màu, dịch, thu phóng của thu4.",
+  "real": 1,
+  "synth": {
+    "count": 100
+  },
+  "augment": {
+    "fliplr": 0.5,
+    "hsv_h": 0.015,
+    "hsv_s": 0.5,
+    "hsv_v": 0.4,
+    "translate": 0.1,
+    "scale": 0.3
+  },
+  "offline": {
+    "copies": 1,
+    "apply_to": "synth",
+    "style": "hist"
+  },
+  "iterations": 400,
+  "imgsz": 480,
+  "freeze": 10
+}
