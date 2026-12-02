@@ -1,0 +1,14 @@
+{
+  "note": "Từ thu3, lặp ảnh thật 3 lần để ảnh thật không bị lấn át bởi 100 ảnh mô phỏng.",
+  "real": 3,
+  "synth": {
+    "count": 100
+  },
+  "augment": {
+    "fliplr": 0.5
+  },
+  "offline": {},
+  "iterations": 400,
+  "imgsz": 480,
+  "freeze": 10
+}
